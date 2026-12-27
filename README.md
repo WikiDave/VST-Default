@@ -5,11 +5,12 @@ Eigen audioplugins (VST3), gebouwd met C++ en [JUCE](https://juce.com).
 | Plugin | Wat het doet |
 |---|---|
 | Punch | Transient shaper: aanslag en staart van een geluid harder of zachter maken |
+| Shift | Pitch shifter: toonhoogte en klankkleur (formanten) los van elkaar verschuiven, ook voor akkoorden (stand Music) |
 
 ## Installeren
 
 Download `VST3-Windows` of `VST3-macOS` bij de laatste geslaagde build onder **Actions**,
-pak hem uit en zet `Punch.vst3` in:
+pak hem uit en zet de `.vst3`-bestanden in:
 
 - Windows: `C:\Program Files\Common Files\VST3`
 - macOS: `~/Library/Audio/Plug-Ins/VST3`

@@ -17,6 +17,29 @@ FetchContent_Declare(JUCE
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
 
+# Gedeelde instellingen voor elke plugin. `code` is de unieke plugincode van vier letters.
+function(vst_default_plugin name code category)
+    string(TOLOWER ${name} id)
+    juce_add_plugin(${name}
+        COMPANY_NAME "VST-Default"
+        BUNDLE_ID com.vstdefault.${id}
+        PLUGIN_MANUFACTURER_CODE Vstd
+        PLUGIN_CODE ${code}
+        FORMATS VST3 Standalone
+        VST3_CATEGORIES Fx ${category}
+        PRODUCT_NAME ${name})
+    target_sources(${name} PRIVATE PluginProcessor.cpp PluginEditor.cpp)
+    target_include_directories(${name} PRIVATE ${PROJECT_SOURCE_DIR}/common)
+    target_compile_definitions(${name} PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+    target_link_libraries(${name}
+        PRIVATE juce::juce_audio_utils
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endfunction()
+
 enable_testing()
 add_subdirectory(plugins/Punch)
+add_subdirectory(plugins/Shift)
 add_subdirectory(tests)

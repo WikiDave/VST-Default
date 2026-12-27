@@ -1,3 +1,5 @@
-add_executable(PunchDspTest PunchDspTest.cpp)
-target_include_directories(PunchDspTest PRIVATE ../plugins/Punch)
-add_test(NAME PunchDsp COMMAND PunchDspTest)
+foreach(plugin Punch Shift)
+    add_executable(${plugin}DspTest ${plugin}DspTest.cpp)
+    target_include_directories(${plugin}DspTest PRIVATE ../plugins/${plugin})
+    add_test(NAME ${plugin}Dsp COMMAND ${plugin}DspTest)
+endforeach()
