@@ -1,0 +1,29 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, args: "" }
+          - { os: macos-latest, name: macOS, args: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release "${{ matrix.args }}"
+        if: matrix.args != ''
+      - run: cmake -B build
+        if: matrix.args == ''
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake -E tar cf VST3.zip --format=zip Punch.vst3
+        working-directory: build/plugins/Punch/Punch_artefacts/Release/VST3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VST3-${{ matrix.name }}
+          path: build/plugins/Punch/Punch_artefacts/Release/VST3/VST3.zip
