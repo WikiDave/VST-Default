@@ -3,33 +3,20 @@
 
 static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
-    using P = juce::AudioParameterFloat;
-    using A = juce::AudioParameterFloatAttributes;
-    const auto id = [] (const char* s) { return juce::ParameterID { s, 1 }; };
-    const auto unit = [] (const char* label, int decimals)
-    {
-        return A().withLabel (label).withStringFromValueFunction (
-            [decimals] (float v, int) { return juce::String (v, decimals); });
-    };
-    const auto pct = unit ("%", 0);
-
-    return { std::make_unique<P> (id ("attack"),  "Attack",  juce::NormalisableRange<float> (-100.0f, 100.0f, 0.1f), 0.0f, pct),
-             std::make_unique<P> (id ("sustain"), "Sustain", juce::NormalisableRange<float> (-100.0f, 100.0f, 0.1f), 0.0f, pct),
-             std::make_unique<P> (id ("drive"),   "Drive",   juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct),
-             std::make_unique<P> (id ("mix"),     "Mix",     juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct),
-             std::make_unique<P> (id ("output"),  "Output",  juce::NormalisableRange<float> (-24.0f, 12.0f, 0.1f), 0.0f, unit ("dB", 1)) };
+    return { param::number ("attack", "Attack", -100, 100, 0.1f, 0, "%", 0),
+             param::number ("sustain", "Sustain", -100, 100, 0.1f, 0, "%", 0),
+             param::number ("drive", "Drive", 0, 100, 0.1f, 0, "%", 0),
+             param::number ("mix", "Mix", 0, 100, 0.1f, 100, "%", 0),
+             param::number ("output", "Output", -24, 12, 0.1f, 0, "dB", 1) };
 }
 
 PunchProcessor::PunchProcessor()
-    : AudioProcessor (BusesProperties()
-                          .withInput ("Input", juce::AudioChannelSet::stereo())
-                          .withOutput ("Output", juce::AudioChannelSet::stereo())),
-      apvts (*this, nullptr, "Punch", createLayout()),
-      attack (apvts.getRawParameterValue ("attack")),
-      sustain (apvts.getRawParameterValue ("sustain")),
-      drive (apvts.getRawParameterValue ("drive")),
-      mix (apvts.getRawParameterValue ("mix")),
-      output (apvts.getRawParameterValue ("output"))
+    : PluginBase (createLayout()),
+      attack (raw ("attack")),
+      sustain (raw ("sustain")),
+      drive (raw ("drive")),
+      mix (raw ("mix")),
+      output (raw ("output"))
 {
 }
 
@@ -45,13 +32,6 @@ void PunchProcessor::prepareToPlay (double sampleRate, int)
     samplesPerPeak = juce::jmax (1, (int) (sampleRate * 3.0 / kHistory)); // 3 seconden in beeld
     peakCount = 0;
     inPeak = outPeak = 0.0f;
-}
-
-bool PunchProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    const auto out = layouts.getMainOutputChannelSet();
-    return out == layouts.getMainInputChannelSet()
-        && (out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo());
 }
 
 void PunchProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -88,19 +68,6 @@ void PunchProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
         peakCount = 0;
         inPeak = outPeak = 0.0f;
     }
-}
-
-void PunchProcessor::getStateInformation (juce::MemoryBlock& dest)
-{
-    if (auto xml = apvts.copyState().createXml())
-        copyXmlToBinary (*xml, dest);
-}
-
-void PunchProcessor::setStateInformation (const void* data, int size)
-{
-    if (auto xml = getXmlFromBinary (data, size))
-        if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
 juce::AudioProcessorEditor* PunchProcessor::createEditor() { return new PunchEditor (*this); }

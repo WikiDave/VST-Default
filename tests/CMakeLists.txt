@@ -1,5 +1,10 @@
-foreach(plugin Punch Shift)
+foreach(plugin Punch Shift Tune)
     add_executable(${plugin}DspTest ${plugin}DspTest.cpp)
-    target_include_directories(${plugin}DspTest PRIVATE ../plugins/${plugin})
-    add_test(NAME ${plugin}Dsp COMMAND ${plugin}DspTest)
+    target_include_directories(${plugin}DspTest PRIVATE ../plugins/${plugin} ../common)
+endforeach()
+
+add_test(NAME PunchDsp COMMAND PunchDspTest)
+add_test(NAME ShiftDsp COMMAND ShiftDspTest)
+foreach(rate 44100 48000 96000)
+    add_test(NAME TuneDsp_${rate} COMMAND TuneDspTest ${rate})
 endforeach()

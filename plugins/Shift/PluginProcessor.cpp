@@ -3,37 +3,24 @@
 
 static juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
 {
-    using P = juce::AudioParameterFloat;
-    using A = juce::AudioParameterFloatAttributes;
-    const auto id = [] (const char* s) { return juce::ParameterID { s, 1 }; };
-    const auto range = [] (float limit, float step) { return juce::NormalisableRange<float> (-limit, limit, step); };
-    const auto unit = [] (const char* label, int decimals)
-    {
-        return A().withLabel (label).withStringFromValueFunction (
-            [decimals] (float v, int) { return juce::String (v, decimals); });
-    };
-
-    return { std::make_unique<P> (id ("pitch"),   "Pitch",   range (24.0f, 1.0f), 0.0f, unit ("st", 0)),
-             std::make_unique<P> (id ("fine"),    "Fine",    range (100.0f, 1.0f), 0.0f, unit ("ct", 0)),
-             std::make_unique<P> (id ("formant"), "Formant", range (12.0f, 0.1f), 0.0f, unit ("st", 1)),
-             std::make_unique<P> (id ("mix"),     "Mix",     juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, unit ("%", 0)),
-             std::make_unique<P> (id ("output"),  "Output",  juce::NormalisableRange<float> (-24.0f, 12.0f, 0.1f), 0.0f, unit ("dB", 1)),
-             std::make_unique<juce::AudioParameterBool> (id ("keep"), "Keep formants", false),
-             std::make_unique<juce::AudioParameterChoice> (id ("mode"), "Mode", juce::StringArray { "Music", "Fast" }, 0) };
+    return { param::number ("pitch", "Pitch", -24, 24, 1, 0, "st", 0),
+             param::number ("fine", "Fine", -100, 100, 1, 0, "ct", 0),
+             param::number ("formant", "Formant", -12, 12, 0.1f, 0, "st", 1),
+             param::number ("mix", "Mix", 0, 100, 0.1f, 100, "%", 0),
+             param::number ("output", "Output", -24, 12, 0.1f, 0, "dB", 1),
+             param::toggle ("keep", "Keep formants", false),
+             param::choice ("mode", "Mode", { "Music", "Fast" }, 0) };
 }
 
 ShiftProcessor::ShiftProcessor()
-    : AudioProcessor (BusesProperties()
-                          .withInput ("Input", juce::AudioChannelSet::stereo())
-                          .withOutput ("Output", juce::AudioChannelSet::stereo())),
-      apvts (*this, nullptr, "Shift", createLayout()),
-      pitch (apvts.getRawParameterValue ("pitch")),
-      fine (apvts.getRawParameterValue ("fine")),
-      formant (apvts.getRawParameterValue ("formant")),
-      keepFormants (apvts.getRawParameterValue ("keep")),
-      mode (apvts.getRawParameterValue ("mode")),
-      mix (apvts.getRawParameterValue ("mix")),
-      output (apvts.getRawParameterValue ("output"))
+    : PluginBase (createLayout()),
+      pitch (raw ("pitch")),
+      fine (raw ("fine")),
+      formant (raw ("formant")),
+      keepFormants (raw ("keep")),
+      mode (raw ("mode")),
+      mix (raw ("mix")),
+      output (raw ("output"))
 {
 }
 
@@ -67,13 +54,6 @@ ShiftEngine& ShiftProcessor::selectEngine()
         triggerAsyncUpdate(); // de host hoort de nieuwe vertraging op de message thread
     }
     return *engines[activeEngine];
-}
-
-bool ShiftProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    const auto out = layouts.getMainOutputChannelSet();
-    return out == layouts.getMainInputChannelSet()
-        && (out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo());
 }
 
 void ShiftProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -115,19 +95,6 @@ void ShiftProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         scope = (scope + 1) % kScope;
     }
     scopePos.store (scope, std::memory_order_release);
-}
-
-void ShiftProcessor::getStateInformation (juce::MemoryBlock& dest)
-{
-    if (auto xml = apvts.copyState().createXml())
-        copyXmlToBinary (*xml, dest);
-}
-
-void ShiftProcessor::setStateInformation (const void* data, int size)
-{
-    if (auto xml = getXmlFromBinary (data, size))
-        if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
 juce::AudioProcessorEditor* ShiftProcessor::createEditor() { return new ShiftEditor (*this); }

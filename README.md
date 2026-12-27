@@ -6,6 +6,7 @@ Eigen audioplugins (VST3), gebouwd met C++ en [JUCE](https://juce.com).
 |---|---|
 | Punch | Transient shaper: aanslag en staart van een geluid harder of zachter maken |
 | Shift | Pitch shifter: toonhoogte en klankkleur (formanten) los van elkaar verschuiven, ook voor akkoorden (stand Music) |
+| Tune | Autotune: trekt zang naar de noten van een toonladder, van subtiel tot robotachtig |
 
 ## Installeren
 

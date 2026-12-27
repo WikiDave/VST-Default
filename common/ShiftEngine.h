@@ -45,6 +45,7 @@ public:
     }
 
     int latency() const { return N; }
+    int hopSize() const { return hop; }
 
     void reset()
     {
